@@ -101,18 +101,25 @@ mapple_app_sha256	$(sha "$A/mapple-app.tar")"
 		echo "$pin" >&2
 		[ -n "$rehearsal" ] || exit 1
 	fi
-	# Mapple's Home shows the release from /usr/share/mapple/release (one line: the version after the device name)
+	# Mapple's Home shows the release from /usr/share/mapple/release (one line after the device name): the line's
+	# name and the version, not the tag
 	f=$(mktemp -d)
 	mkdir -p "$f/usr/share/mapple"
-	echo "${tag#*-}" > "$f/usr/share/mapple/release"
+	t=${tag%-rehearsal}
+	echo "Crystal ${t##*-}${tag#"$t"}" > "$f/usr/share/mapple/release"
 	chmod 644 "$f/usr/share/mapple/release"
 	touch -t 202601010000 "$f/usr/share/mapple/release"	# the same archive from the same build
 	tar -C "$f" $own -rf "$A/root-overlay.tar" ./usr/share/mapple/release
 	rm -rf "$f"
 	# what the assembler reads: the device's settings, the zips' update-binary, the root manifest it checks the root
-	# against and the shared cache's clock patch table
-	(cd "$top" && tar $own -cf "$A/tools.tar" build/mapple/LICENSE build/mapple/NOTICE build/mapple/installer/update-binary \
-		build/mapple/root-manifest/spaced.txt build/mapple/tools/clockpatch/clock13m.tsv device/realme/spaced/device.conf)
+	# against and the shared cache's clock patch table. The manifest is the daily's (userdebug) less what only a
+	# userdebug build installs (mka's step_userland: mappled and /private/var/root/mapple-dev)
+	mkdir -p "$d/m/build/mapple/root-manifest"
+	awk -F'\t' '!(NF == 7 && ($6 == "/usr/libexec/mappled" || index($6, "/private/var/root/mapple-dev/") == 1))' "$mf" \
+		> "$d/m/build/mapple/root-manifest/spaced.txt"
+	tar $own -cf "$A/tools.tar" -C "$top" build/mapple/LICENSE build/mapple/NOTICE build/mapple/installer/update-binary \
+		-C "$d/m" build/mapple/root-manifest/spaced.txt \
+		-C "$top" build/mapple/tools/clockpatch/clock13m.tsv device/realme/spaced/device.conf
 	# the ADT and the payload with /product's Apple properties left out (the assembler puts the IPSW's back in)
 	f=$top/out/dl/dt/$(conf dt_member "$cc")
 	[ -f "$f" ] && [ "$(sha "$f")" = "$(conf dt_sha256 "$cc")" ] || { echo "pack: no $f, or not its pin: mka headers" >&2; exit 1; }
