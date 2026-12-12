@@ -10,7 +10,7 @@
 #
 #   Maintainers:
 #   ./release.sh pack OUT TOP TAG [--rehearsal]   assets/, assets/SHA256SUMS and MANIFEST for TAG
-#	(spaced-ipados18.7-1.0) from an mka build of mapple_spaced_split (OUT, its product directory) of the tree TOP,
+#	(DEVICE-VERSION-ipadosMAJOR.MINOR: spaced-1.0-ipados18.7) from an mka build of mapple_spaced_split (OUT, its product directory) of the tree TOP,
 #	every project clean and at origin/main or its ipados-18.7-xnu11215 branch (--rehearsal: any commit, the tag marked
 #	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl; the iPhone XS's is read by range from Apple, or
 #	from ROOT_IPSW_XS. The images the installer writes (root, ranges, payload) are made once here, as on a phone, for
@@ -30,11 +30,14 @@ projects="build/mapple vendor/mapple device/realme/spaced mapple/loader mapple/s
 	kernel/mapple kernel/mediatek/common kernel/mediatek/mt6781"
 
 pack() {
-	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf mi mt
+	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf mi mt ver os dv
 	for r in mapple/manager mapple/telephony hardware/mediatek/telephony; do
 		[ ! -d "$top/$r" ] || projects="$projects $r"
 	done
 	projects="$projects mapple/assembler"
+	[[ $tag =~ ^[a-z0-9]+-([0-9]+(\.[0-9]+)*)-ipados[0-9]+\.[0-9]+$ ]] ||
+		{ echo "pack: TAG is DEVICE-VERSION-ipadosMAJOR.MINOR, e.g. spaced-1.0-ipados18.7" >&2; exit 1; }
+	ver=${BASH_REMATCH[1]}
 	[ -z "$rehearsal" ] || tag=$tag-rehearsal
 	for r in $projects; do
 		[ -z "$(git -C "$top/$r" status --porcelain --untracked-files=no)" ] || { echo "pack: $r has changes" >&2; exit 1; }
@@ -44,6 +47,12 @@ pack() {
 	done
 	cc=$top/vendor/mapple/config/common.conf dc=$top/device/realme/spaced/device.conf
 	mf=$top/build/mapple/root-manifest/spaced.txt
+	dv=$(sed -n 's/^device //p' "$dc")
+	[ "${tag%%-*}" = "$dv" ] || { echo "pack: TAG's device is not device.conf's ($dv)" >&2; exit 1; }
+	# one xnusys for every line, so an update writes the root in place: 22 GiB, and the root inside it
+	[ "$(conf split_size "$dc")" = 22 ] || { echo "pack: split_size must be 22 (the xnusys every line shares)" >&2; exit 1; }
+	[[ $(conf root_size "$dc") =~ ^([0-9]+)g$ ]] && [ "${BASH_REMATCH[1]}" -lt 22 ] ||
+		{ echo "pack: root_size must be under split_size, in g" >&2; exit 1; }
 	for f in "$out/split/mtkloader.bin" "$out/split/cmdline" "$out/split/xnup.bin" "$mf" \
 		"$top/build/mapple/tools/clockpatch/clock13m.tsv"; do
 		[ -f "$f" ] || { echo "pack: no $f: lunch mapple_spaced_split-user; mka" >&2; exit 1; }
@@ -121,7 +130,7 @@ mapple_app_sha256	$(sha "$A/mapple-app.tar")"
 	f=$(mktemp -d)
 	mkdir -p "$f/usr/share/mapple"
 	t=${tag%-rehearsal}
-	echo "Crystal ${t##*-}${tag#"$t"}" > "$f/usr/share/mapple/release"
+	echo "Crystal $ver${tag#"$t"}" > "$f/usr/share/mapple/release"
 	chmod 644 "$f/usr/share/mapple/release"
 	touch -t 202601010000 "$f/usr/share/mapple/release"	# the same archive from the same build
 	tar -C "$f" $own -rf "$A/root-overlay.tar" ./usr/share/mapple/release
@@ -161,6 +170,12 @@ EOF2
 		--cmdline "$(cat "$out/split/cmdline")" >/dev/null
 	ipsw=${ROOT_IPSW:-$top/out/dl/root_ipsw-$(basename "$(conf root_ipsw_url "$cc")")}
 	[ -f "$ipsw" ] && [ "$(stat -f %z "$ipsw")" = "$(conf root_ipsw_size "$cc")" ] || { echo "pack: no $ipsw, or not its size" >&2; exit 1; }
+	# the OS the release ranks by: the IPSW's version and build; TAG names its major.minor
+	os=iPadOS\ $(python3 -c 'import plistlib, sys, zipfile
+m = plistlib.loads(zipfile.ZipFile(sys.argv[1]).read("BuildManifest.plist"))
+print(m["ProductVersion"], "(%s)" % m["ProductBuildVersion"])' "$ipsw")
+	[[ $os =~ ^iPadOS\ ([0-9]+\.[0-9]+)(\.[0-9]+)*\ \([A-Za-z0-9]+\)$ ]] && [ "${tag%-rehearsal}" = "${tag%%-*}-$ver-ipados${BASH_REMATCH[1]}" ] ||
+		{ echo "pack: TAG does not name the IPSW's $os" >&2; exit 1; }
 	# The iPad's OS and cryptexes by hash; the iPhone XS's device tree by its pin, and its OS image by size only: the
 	# assembler reads that one by range, its AEA segments authenticated and every file taken checked by the root manifest
 	python3 - "$ipsw" "$top/build/mapple/tools" "$(conf dt_ipsw_url "$cc")" "$(conf dt_member "$cc")" "$(conf dt_sha256 "$cc")" \
@@ -196,6 +211,11 @@ EOF2
 	notice
 	{
 		echo "release $tag"
+		echo "device $dv"
+		echo "name Crystal"
+		echo "version $ver"
+		echo "line $line"
+		echo "os $os"
 		echo "ipsw $(conf root_ipsw_size "$cc") $(conf root_ipsw_sha256 "$cc")"
 		echo "ipsw_url $(conf root_ipsw_url "$cc")"
 		echo "ipsw_name iPadOS 18.7.10 (22H374) for the 10.2-inch iPad"
