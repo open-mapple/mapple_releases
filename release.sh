@@ -15,7 +15,8 @@
 #	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl; the iPhone XS's is read by range from Apple, or
 #	from ROOT_IPSW_XS. The images the installer writes (root, ranges, payload) are made once here, as on a phone, for
 #	their hashes: about 16 GB in a temporary folder (TMPDIR). LICENCES names the licence list NOTICE is made from.
-#	MAPPLE_INSTALL names the mapple_install checkout the executor's script comes from.
+#	MAPPLE_INSTALL names the mapple_install checkout (at an annotated tag) the executor's script comes from, and
+#	MAPPLE_INSTALL_BIN the executor built from it, whose SHA-256 the tag's message names.
 #   ./release.sh sign KEY   MANIFEST.sig with the release key (ssh-keygen asks for its passphrase)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,7 +30,7 @@ projects="build/mapple vendor/mapple device/realme/spaced mapple/loader mapple/s
 	kernel/mapple kernel/mediatek/common kernel/mediatek/mt6781"
 
 pack() {
-	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf mi
+	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf mi mt
 	for r in mapple/manager mapple/telephony hardware/mediatek/telephony; do
 		[ ! -d "$top/$r" ] || projects="$projects $r"
 	done
@@ -63,10 +64,17 @@ EOF2
 	# the archives name root:wheel as every file's owner, not this Mac's user (the assembler makes them root's anyway)
 	# and carry nothing else of this Mac's: plain ustar, no xattrs (provenance, quarantine), ACLs or flags
 	own="--uid 0 --gid 0 --uname root --gname wheel --format ustar --no-xattrs --no-acls --no-fflags --no-mac-metadata"
-	cp "$out/shim.Image" "$out/mapple-install" "$A/"
-	# the on-phone executor's script, from the mapple_install checkout (MAPPLE_INSTALL), at a commit
+	cp "$out/shim.Image" "$A/"
+	# the on-phone executor and its script from mapple_install at an annotated tag; the executor is built apart (static
+	# aarch64, the release key compiled in), given as MAPPLE_INSTALL_BIN and taken only if its SHA-256 is the one the
+	# tag's message names ("mapple-install <sha256>")
 	mi=${MAPPLE_INSTALL:?pack: MAPPLE_INSTALL=<the mapple_install checkout> ./release.sh pack ...}
 	[ -z "$(git -C "$mi" status --porcelain --untracked-files=no)" ] || { echo "pack: $mi has changes" >&2; exit 1; }
+	mt=$(git -C "$mi" describe --exact-match HEAD 2>/dev/null) || { echo "pack: $mi is not at an annotated tag" >&2; exit 1; }
+	f=$(git -C "$mi" tag -l --format='%(contents)' "$mt" | sed -n 's/^mapple-install \([0-9a-f]\{64\}\)$/\1/p')
+	[ -n "$f" ] && [ "$(sha "${MAPPLE_INSTALL_BIN:?pack: MAPPLE_INSTALL_BIN=<the executor built from $mt>}")" = "$f" ] ||
+		{ echo "pack: $MAPPLE_INSTALL_BIN is not the mapple-install tag $mt names" >&2; exit 1; }
+	cp "$MAPPLE_INSTALL_BIN" "$A/mapple-install"
 	cp "$mi/src/update-binary-recover" "$A/"
 	cp "$out/split/mtkloader.bin" "$A/mtkloader-split.bin"
 	# mka stages Apple's files (the iPhone XS's, the iPad's moved ones) beside ours: the overlay takes only the root
@@ -201,7 +209,7 @@ EOF2
 		for r in $projects; do
 			echo "source $r $(git -C "$top/$r" rev-parse HEAD)"
 		done
-		echo "source mapple_install $(git -C "$mi" rev-parse HEAD)"
+		echo "source mapple_install $(git -C "$mi" rev-parse HEAD) $mt"
 		cat "$d/members"
 		for f in shim.Image mtkloader-split.bin mapple-install root-overlay.tar mapple-app.tar tools.tar adt.template \
 			xnu-split.template NOTICE update-binary-recover $bins; do
