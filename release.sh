@@ -14,7 +14,7 @@
 #	every project clean and at origin/main or its ipados-18.7-xnu11215 branch (--rehearsal: any commit, the tag marked
 #	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl; the iPhone XS's is read by range from Apple, or
 #	from ROOT_IPSW_XS. The images the installer writes (root, ranges, payload) are made once here, as on a phone, for
-#	their hashes: about 16 GB in a temporary folder (TMPDIR).
+#	their hashes: about 16 GB in a temporary folder (TMPDIR). LICENCES names the licence list NOTICE is made from.
 #   ./release.sh sign KEY   MANIFEST.sig with the release key (ssh-keygen asks for its passphrase)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -180,6 +180,7 @@ EOF2
 	lipo -create -output "$A/mapple-assemble-macos" "$d/mac-amd64" "$d/mac-arm64"
 	codesign -s - -f "$A/mapple-assemble-macos" 2>/dev/null
 	for f in mapple-assemble-windows-amd64.exe mapple-assemble-linux-amd64 mapple-assemble-linux-arm64; do mv "$d/$f" "$A/"; done
+	notice
 	{
 		echo "release $tag"
 		echo "ipsw $(conf root_ipsw_size "$cc") $(conf root_ipsw_sha256 "$cc")"
@@ -197,7 +198,7 @@ EOF2
 		done
 		cat "$d/members"
 		for f in shim.Image mtkloader-split.bin mapple-install root-overlay.tar mapple-app.tar tools.tar adt.template \
-			xnu-split.template $bins; do
+			xnu-split.template NOTICE $bins; do
 			echo "file $(sha "$A/$f") $(stat -f %z "$A/$f") $f"
 		done
 	} > "$H/MANIFEST"
@@ -208,6 +209,45 @@ EOF2
 	cat "$H/MANIFEST"
 	echo "Next: ./release.sh sign <the release key>; commit MANIFEST, MANIFEST.sig and notes/$tag.md; tag $tag;"
 	echo "gh release create $tag assets/* MANIFEST MANIFEST.sig allowed_signers --notes-file notes/$tag.md"
+}
+
+# assets/NOTICE, the release's licences and credits: the licence list (LICENCES, reference/licences.md) rendered as
+# text, then the texts of mapple-assemble's libraries as it prints them
+notice() {
+	python3 - "${LICENCES:?pack: LICENCES=<the licence list> ./release.sh pack ...}" > "$A/NOTICE" <<'EOF2' || exit 1
+import re, sys
+out, sec, title, block = [], None, None, None
+for n, line in enumerate(open(sys.argv[1]), 1):
+    line = line.rstrip('\n')
+    if block is not None:
+        if line == '```':
+            out += ([title, '-' * len(title), ''] if title else []) + block + ['']
+            title, block = None, None
+        else:
+            block.append(line)
+    elif line.startswith('## '):
+        sec = line[3:]
+        if sec in ('Components', 'Texts'):
+            h = 'Licence texts' if sec == 'Texts' else sec
+            out += [h, '=' * len(h), '']
+    elif sec in ('Header', 'Texts') and line.startswith('```'):
+        block = []
+    elif sec == 'Texts' and line.startswith('### '):
+        title = line[4:]
+    elif sec == 'Components' and line.startswith('|') and not re.match(r'\|\s*(component|---)\s*\|', line):
+        c = [x.strip().replace('<br>', '\n    ') for x in line.strip().strip('|').split('|')]
+        if len(c) != 5:
+            sys.exit('pack: %s line %d: a component needs 5 cells' % (sys.argv[1], n))
+        out += [c[0]] + ['  ' + (k + ': ' if k else '') + v for k, v in zip(('In this release', 'Licence', '', 'Source'), c[1:]) if v]
+        out.append('')
+if block is not None or not out or title:
+    sys.exit('pack: %s: an unclosed block or a heading without text' % sys.argv[1])
+print('\n'.join(out), end='')
+EOF2
+	{
+		printf "mapple-assemble's libraries\\n===========================\\n\\n"
+		"$A/mapple-assemble-macos" licenses
+	} >> "$A/NOTICE" || { echo "pack: mapple-assemble licenses failed" >&2; exit 1; }
 }
 
 # The installer's images, made by the release's own assembler from these files and the IPSW (it is deterministic, so
