@@ -15,6 +15,7 @@
 #	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl; the iPhone XS's is read by range from Apple, or
 #	from ROOT_IPSW_XS. The images the installer writes (root, ranges, payload) are made once here, as on a phone, for
 #	their hashes: about 16 GB in a temporary folder (TMPDIR). LICENCES names the licence list NOTICE is made from.
+#	MAPPLE_INSTALL names the mapple_install checkout the executor's script comes from.
 #   ./release.sh sign KEY   MANIFEST.sig with the release key (ssh-keygen asks for its passphrase)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -28,7 +29,7 @@ projects="build/mapple vendor/mapple device/realme/spaced mapple/loader mapple/s
 	kernel/mapple kernel/mediatek/common kernel/mediatek/mt6781"
 
 pack() {
-	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf
+	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf mi
 	for r in mapple/manager mapple/telephony hardware/mediatek/telephony; do
 		[ ! -d "$top/$r" ] || projects="$projects $r"
 	done
@@ -63,6 +64,10 @@ EOF2
 	# and carry nothing else of this Mac's: plain ustar, no xattrs (provenance, quarantine), ACLs or flags
 	own="--uid 0 --gid 0 --uname root --gname wheel --format ustar --no-xattrs --no-acls --no-fflags --no-mac-metadata"
 	cp "$out/shim.Image" "$out/mapple-install" "$A/"
+	# the on-phone executor's script, from the mapple_install checkout (MAPPLE_INSTALL), at a commit
+	mi=${MAPPLE_INSTALL:?pack: MAPPLE_INSTALL=<the mapple_install checkout> ./release.sh pack ...}
+	[ -z "$(git -C "$mi" status --porcelain --untracked-files=no)" ] || { echo "pack: $mi has changes" >&2; exit 1; }
+	cp "$mi/src/update-binary-recover" "$A/"
 	cp "$out/split/mtkloader.bin" "$A/mtkloader-split.bin"
 	# mka stages Apple's files (the iPhone XS's, the iPad's moved ones) beside ours: the overlay takes only the root
 	# manifest's files of ours (f, k, l) and their directories, and anything the manifest does not name stops the pack
@@ -196,9 +201,10 @@ EOF2
 		for r in $projects; do
 			echo "source $r $(git -C "$top/$r" rev-parse HEAD)"
 		done
+		echo "source mapple_install $(git -C "$mi" rev-parse HEAD)"
 		cat "$d/members"
 		for f in shim.Image mtkloader-split.bin mapple-install root-overlay.tar mapple-app.tar tools.tar adt.template \
-			xnu-split.template NOTICE $bins; do
+			xnu-split.template NOTICE update-binary-recover $bins; do
 			echo "file $(sha "$A/$f") $(stat -f %z "$A/$f") $f"
 		done
 	} > "$H/MANIFEST"
