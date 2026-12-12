@@ -12,7 +12,9 @@
 #   ./release.sh pack OUT TOP TAG [--rehearsal]   assets/, assets/SHA256SUMS and MANIFEST for TAG
 #	(spaced-ipados18.7-1.0) from an mka build of mapple_spaced_split (OUT, its product directory) of the tree TOP,
 #	every project clean and at origin/main or its ipados-18.7-xnu11215 branch (--rehearsal: any commit, the tag marked
-#	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl.
+#	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl; the iPhone XS's is read by range from Apple, or
+#	from ROOT_IPSW_XS. The images the installer writes (root, ranges, payload) are made once here, as on a phone, for
+#	their hashes: about 16 GB in a temporary folder (TMPDIR).
 #   ./release.sh sign KEY   MANIFEST.sig with the release key (ssh-keygen asks for its passphrase)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -200,11 +202,38 @@ EOF2
 		done
 	} > "$H/MANIFEST"
 	rm -rf "$d"
+	images "$ipsw"
 	sed -n 's/^file \([0-9a-f]*\) [0-9]* \(.*\)/\1  \2/p' "$H/MANIFEST" > "$A/SHA256SUMS"
 	rm -f "$H/MANIFEST.sig"
 	cat "$H/MANIFEST"
 	echo "Next: ./release.sh sign <the release key>; commit MANIFEST, MANIFEST.sig and notes/$tag.md; tag $tag;"
 	echo "gh release create $tag assets/* MANIFEST MANIFEST.sig allowed_signers --notes-file notes/$tag.md"
+}
+
+# The installer's images, made by the release's own assembler from these files and the IPSW (it is deterministic, so
+# a phone makes the same bytes) and pinned in MANIFEST, so a recovery plan can name only these. The assembler reads a
+# signed manifest: a throwaway key signs this one for the run, and the image lines are left out of the root's UUID.
+images() {
+	local w s n f
+	w=$(mktemp -d)
+	ssh-keygen -q -t ed25519 -N '' -C pack -f "$w/key"
+	ssh-keygen -q -Y sign -f "$w/key" -n mapple-release "$H/MANIFEST"
+	echo "open-mapple-release namespaces=\"mapple-release\" $(cut -d' ' -f1,2 "$w/key.pub")" > "$w/signers"
+	echo yes | "$A/mapple-assemble-macos" -release "$H" -allowed-signers "$w/signers" -ipsw "$1" \
+		${ROOT_IPSW_XS:+-ipsw-xs "$ROOT_IPSW_XS"} -medium -out "$w/medium" -work "$w/work" ||
+		{ rm -f "$H/MANIFEST.sig"; echo "pack: the assembler failed; its work is in $w" >&2; exit 1; }
+	rm -f "$H/MANIFEST.sig"
+	cmp -s "$w/medium/mtkloader.bin" "$A/mtkloader-split.bin" || { echo "pack: the medium's loader is not the release's" >&2; exit 1; }
+	s=$(cat "$w"/medium/root.simg.??? | shasum -a 256 | cut -d' ' -f1)
+	n=0
+	for f in "$w"/medium/root.simg.???; do n=$((n + $(stat -f %z "$f"))); done
+	{
+		echo "image root $s $n root.simg"
+		for f in root.ranges:ranges xnup.bin:payload; do
+			echo "image ${f#*:} $(sha "$w/medium/${f%:*}") $(stat -f %z "$w/medium/${f%:*}") ${f%:*}"
+		done
+	} >> "$H/MANIFEST"
+	rm -rf "${w:?}"
 }
 
 sign() {
