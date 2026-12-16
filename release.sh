@@ -242,9 +242,9 @@ EOF2
 		done
 	} > "$H/MANIFEST"
 	rm -rf "$d"
+	rm -f "$H/MANIFEST.sig"
 	images "$ipsw"
 	sed -n 's/^file \([0-9a-f]*\) [0-9]* \(.*\)/\1  \2/p' "$H/MANIFEST" > "$A/SHA256SUMS"
-	rm -f "$H/MANIFEST.sig"
 	cat "$H/MANIFEST"
 	echo "Next: ./release.sh sign <the release key>; commit MANIFEST, MANIFEST.sig and notes/$tag.md; tag $tag;"
 	echo "gh release create $tag assets/* MANIFEST MANIFEST.sig allowed_signers --notes-file notes/$tag.md"
