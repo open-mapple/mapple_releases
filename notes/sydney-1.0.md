@@ -18,7 +18,7 @@ and everything on the phone**.
    install erases it. A copy of the userdata partition (an mtkclient dump, for instance) is not a backup of your
    data: it is encrypted with the phone's own keys. Then, from the recovery, keep the boot, nvram, nvdata, nvcfg,
    persist, protect1 and protect2 partitions (`adb exec-out dd if=/dev/block/by-name/<name> bs=4M > <name>.img`).
-2. Download the release's files into one folder (`gh release download spaced-1.0 -D mapple`, or by hand: MANIFEST,
+2. Download the release's files into one folder (`gh release download sydney-1.0 -D mapple`, or by hand: MANIFEST,
    MANIFEST.sig, allowed_signers, every file MANIFEST lists but the other systems' mapple-assemble). In that folder run
    `mapple-assemble-windows-amd64.exe`, `./mapple-assemble-linux-amd64` (arm64 and Termux: `-linux-arm64`) or
    `./mapple-assemble-macos`, with `-ipsw <your copy>` to use your own IPSW. It checks the files' signature and

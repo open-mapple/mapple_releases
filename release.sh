@@ -19,9 +19,9 @@
 #   The release is checked against its signature: MANIFEST.sig by the key in allowed_signers (ssh-keygen -Y).
 #
 #   Maintainers:
-#   ./release.sh pack OUT TOP TAG [--rehearsal]   assets/, assets/SHA256SUMS and MANIFEST for TAG (spaced-1.0) from an
+#   ./release.sh pack OUT TOP TAG [--rehearsal]   assets/, assets/SHA256SUMS and MANIFEST for TAG (sydney-1.0) from an
 #	mka build of mapple_spaced_single (OUT, its product directory) of the tree TOP, every project clean and at its
-#	origin/main (--rehearsal: any commit, the tag marked as such)
+#	origin/main or its ios-16.7-xnu8796 branch (--rehearsal: any commit, the tag marked as such)
 #   ./release.sh sign KEY   MANIFEST.sig with the release key (ssh-keygen asks for its passphrase)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -42,8 +42,9 @@ pack() {
 	[ -z "$rehearsal" ] || tag=$tag-rehearsal
 	for r in $projects; do
 		[ -z "$(git -C "$top/$r" status --porcelain --untracked-files=no)" ] || { echo "pack: $r has changes" >&2; exit 1; }
-		[ -n "$rehearsal" ] || [ "$(git -C "$top/$r" rev-parse HEAD)" = "$(git -C "$top/$r" rev-parse origin/main)" ] ||
-			{ echo "pack: $r is not at its origin/main" >&2; exit 1; }
+		[ -n "$rehearsal" ] || git -C "$top/$r" for-each-ref --format='%(objectname)' "refs/remotes/*/main" \
+			"refs/remotes/*/ios-16.7-xnu8796" | grep -qx "$(git -C "$top/$r" rev-parse HEAD)" ||
+			{ echo "pack: $r is not at its origin/main or its ios-16.7-xnu8796 branch" >&2; exit 1; }
 	done
 	k=$(python3 - "$out/single/xnup.bin" <<'EOF'
 import struct, sys
