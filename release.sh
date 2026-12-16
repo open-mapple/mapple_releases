@@ -164,6 +164,7 @@ apple = {k: v for k, f, v in next(c for c in xs.children if c.name == 'product')
 root, _ = adt.parse(open(sys.argv[3], 'rb').read())
 product = next(c for c in root.children if c.name == 'product')
 kept = [(k, f, v) for k, f, v in product.props if k in ('name', 'AAPL,phandle') or apple.get(k) != v]
+kept += [(k, True, b'') for k in apple if k not in {k for k, _, _ in product.props}]  # what mkadt.py leaves out stays out
 assert all(k in apple for k, _, _ in kept if k not in ('name', 'AAPL,phandle')), 'a /product property not from the IPSW'
 product.props = kept
 open(sys.argv[4], 'wb').write(adt.serialize(root))
