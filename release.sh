@@ -209,6 +209,7 @@ EOF2
 	codesign -s - -f "$A/mapple-assemble-macos" 2>/dev/null
 	for f in mapple-assemble-windows-amd64.exe mapple-assemble-linux-amd64 mapple-assemble-linux-arm64; do mv "$d/$f" "$A/"; done
 	notice
+	nohome "$A"/*
 	{
 		echo "release $tag"
 		echo "device $dv"
@@ -243,6 +244,13 @@ EOF2
 	cat "$H/MANIFEST"
 	echo "Next: ./release.sh sign <the release key>; commit MANIFEST, MANIFEST.sig and notes/$tag.md; tag $tag;"
 	echo "gh release create $tag assets/* MANIFEST MANIFEST.sig allowed_signers --notes-file notes/$tag.md"
+}
+
+# no file of the release may carry this Mac's home path (tars are plain, so their files are read too)
+nohome() {
+	local f
+	f=$(LC_ALL=C grep -l -a -F -e "$HOME" -- "$@") || [ $? = 1 ] || { echo "pack: could not read the assets" >&2; exit 1; }
+	[ -z "$f" ] || { echo "pack: the home path is in: $f" >&2; exit 1; }
 }
 
 # assets/NOTICE, the release's licences and credits: the licence list (LICENCES, reference/licences.md) rendered as
