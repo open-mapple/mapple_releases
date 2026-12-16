@@ -27,7 +27,8 @@ line=ipados-18.7-xnu11215
 conf() { sed -n "s/^	\{0,1\}$1	//p" "$2" | head -1; }
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
-projects="build/mapple vendor/mapple device/realme/spaced mapple/loader mapple/splitboot mapple/userland mapple/gpu/mali
+# not mapple/splitboot: its split.c is in the executor only, and mapple_install's tag names the commit it was built from
+projects="build/mapple vendor/mapple device/realme/spaced mapple/loader mapple/userland mapple/gpu/mali
 	kernel/mapple kernel/mediatek/common kernel/mediatek/mt6781"
 
 pack() {
