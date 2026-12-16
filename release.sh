@@ -19,7 +19,7 @@
 #   The release is checked against its signature: MANIFEST.sig by the key in allowed_signers (ssh-keygen -Y).
 #
 #   Maintainers:
-#   ./release.sh pack OUT TOP TAG [--rehearsal]   assets/, assets/SHA256SUMS and MANIFEST for TAG (sydney-1.0) from an
+#   ./release.sh pack OUT TOP TAG [--rehearsal]   assets/, assets/SHA256SUMS and MANIFEST for TAG (sydney-1.0-ios16.7_spaced) from an
 #	mka build of mapple_spaced_single (OUT, its product directory) of the tree TOP, every project clean and at its
 #	origin/main or its ios-16.7-xnu8796 branch (--rehearsal: any commit, the tag marked as such)
 #   ./release.sh sign KEY   MANIFEST.sig with the release key (ssh-keygen asks for its passphrase)
