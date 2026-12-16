@@ -12,6 +12,8 @@ install. **A fresh install erases Android's data, an update erases everything in
   more, and a recovery that runs zips (only TWRP 3.7.1 has been checked).
 - A computer with Windows, Linux or macOS, adb and fastboot, 2 GB of free memory and about 24 GB of free disk (16 GB
   with your own copy of the iPad's IPSW), on a disk that takes files over 4 GB (not FAT32).
+  `mapple-assemble` runs on macOS; the Windows one was tested for Sydney 1.0, not yet for this release; the one for Linux on
+  x86-64 is not tested.
 - Only the 64 GB phone has been tested. 27 GiB of it goes to iOS, about 21 GiB stays with Android.
 
 Nothing of Apple's is in this release. `mapple-assemble` reads iPadOS 18.7.10 for the 10.2-inch iPad and parts of iOS
