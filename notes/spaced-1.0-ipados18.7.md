@@ -3,8 +3,8 @@
 XNU with iPadOS 18.7.10 (22H374) user space on the realme 8i, beside Android: a boot menu starts either one.
 What works, the known issues and the calls for testers are on the website: https://open-mapple.pages.dev/releases/crystal-1.0/
 
-There are two ways to install: on the phone with Mapple Installer, or from a computer, as below. Both make the same
-install. **A fresh install erases Android's data, an update erases everything in iOS: back up first.**
+There are two ways to install: on the phone with Mapple Installer (the `mapple-installer` APK on this page, its SHA-256 in
+the `.apk.sha256` file beside it), or from a computer, as below. Both make the same install. **A fresh install erases Android's data, an update erases everything in iOS: back up first.**
 
 ## What you need
 
