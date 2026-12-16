@@ -10,7 +10,7 @@
 #
 #   Maintainers:
 #   ./release.sh pack OUT TOP TAG [--rehearsal]   assets/, assets/SHA256SUMS and MANIFEST for TAG
-#	(DEVICE-VERSION-ipadosMAJOR.MINOR: spaced-1.0-ipados18.7) from an mka build of mapple_spaced_split (OUT, its product directory) of the tree TOP,
+#	(crystal-VERSION-ipadosMAJOR.MINOR_DEVICE: crystal-1.0-ipados18.7_spaced) from an mka build of mapple_spaced_split (OUT, its product directory) of the tree TOP,
 #	every project clean and at origin/main or its ipados-18.7-xnu11215 branch (--rehearsal: any commit, the tag marked
 #	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl; the iPhone XS's is read by range from Apple, or
 #	from ROOT_IPSW_XS. The images the installer writes (root, ranges, payload) are made once here, as on a phone, for
@@ -22,7 +22,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 H=$PWD A=$H/assets
-line=ipados-18.7-xnu11215
+line=ipados-18.7-xnu11215 name=Crystal
 
 conf() { sed -n "s/^	\{0,1\}$1	//p" "$2" | head -1; }
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
@@ -32,14 +32,15 @@ projects="build/mapple vendor/mapple device/realme/spaced mapple/loader mapple/u
 	kernel/mapple kernel/mediatek/common kernel/mediatek/mt6781"
 
 pack() {
-	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf mi mt ver os dv
+	local out=$1 top=$2 tag=$3 rehearsal=${4:-} f r k d ipsw t bins pin cc dc mf mi mt ver tos os dv
 	for r in mapple/manager mapple/telephony hardware/mediatek/telephony; do
 		[ ! -d "$top/$r" ] || projects="$projects $r"
 	done
 	projects="$projects mapple/assembler"
-	[[ $tag =~ ^[a-z0-9]+-([0-9]+(\.[0-9]+)*)-ipados[0-9]+\.[0-9]+$ ]] ||
-		{ echo "pack: TAG is DEVICE-VERSION-ipadosMAJOR.MINOR, e.g. spaced-1.0-ipados18.7" >&2; exit 1; }
-	ver=${BASH_REMATCH[1]}
+	r=$(echo "$name" | tr '[:upper:]' '[:lower:]')
+	[[ $tag =~ ^$r-([0-9]+(\.[0-9]+)*)-ipados([0-9]+\.[0-9]+)_([a-z0-9]+)$ ]] ||
+		{ echo "pack: TAG is $r-VERSION-ipadosMAJOR.MINOR_DEVICE, e.g. $r-1.0-ipados18.7_spaced" >&2; exit 1; }
+	ver=${BASH_REMATCH[1]} tos=${BASH_REMATCH[3]} dv=${BASH_REMATCH[4]}
 	[ -z "$rehearsal" ] || tag=$tag-rehearsal
 	for r in $projects; do
 		[ -z "$(git -C "$top/$r" status --porcelain --untracked-files=no)" ] || { echo "pack: $r has changes" >&2; exit 1; }
@@ -49,8 +50,7 @@ pack() {
 	done
 	cc=$top/vendor/mapple/config/common.conf dc=$top/device/realme/spaced/device.conf
 	mf=$top/build/mapple/root-manifest/spaced.txt
-	dv=$(sed -n 's/^device //p' "$dc")
-	[ "${tag%%-*}" = "$dv" ] || { echo "pack: TAG's device is not device.conf's ($dv)" >&2; exit 1; }
+	[ "$dv" = "$(sed -n 's/^device //p' "$dc")" ] || { echo "pack: TAG's device is not device.conf's" >&2; exit 1; }
 	# a fresh install makes a 27 GiB xnusys; an update writes the root in place, so the 22 GiB one of earlier releases
 	# gets a root of its own (root_size_22). Both leave 2 GiB after the root, for the saved area, the logs and the record
 	[ "$(conf split_size "$dc")" = 27 ] || { echo "pack: split_size must be 27 (a fresh install's xnusys)" >&2; exit 1; }
@@ -133,7 +133,7 @@ mapple_app_sha256	$(sha "$A/mapple-app.tar")"
 	f=$(mktemp -d)
 	mkdir -p "$f/usr/share/mapple"
 	t=${tag%-rehearsal}
-	echo "Crystal $ver${tag#"$t"}" > "$f/usr/share/mapple/release"
+	echo "$name $ver${tag#"$t"}" > "$f/usr/share/mapple/release"
 	chmod 644 "$f/usr/share/mapple/release"
 	touch -t 202601010000 "$f/usr/share/mapple/release"	# the same archive from the same build
 	tar -C "$f" $own -rf "$A/root-overlay.tar" ./usr/share/mapple/release
@@ -178,7 +178,7 @@ EOF2
 	os=iPadOS\ $(python3 -c 'import plistlib, sys, zipfile
 m = plistlib.loads(zipfile.ZipFile(sys.argv[1]).read("BuildManifest.plist"))
 print(m["ProductVersion"], "(%s)" % m["ProductBuildVersion"])' "$ipsw")
-	[[ $os =~ ^iPadOS\ ([0-9]+\.[0-9]+)(\.[0-9]+)*\ \([A-Za-z0-9]+\)$ ]] && [ "${tag%-rehearsal}" = "${tag%%-*}-$ver-ipados${BASH_REMATCH[1]}" ] ||
+	[[ $os =~ ^iPadOS\ ([0-9]+\.[0-9]+)(\.[0-9]+)*\ \([A-Za-z0-9]+\)$ ]] && [ "$tos" = "${BASH_REMATCH[1]}" ] ||
 		{ echo "pack: TAG does not name the IPSW's $os" >&2; exit 1; }
 	# The iPad's OS and cryptexes by hash; the iPhone XS's device tree by its pin, and its OS image by size only: the
 	# assembler reads that one by range, its AEA segments authenticated and every file taken checked by the root manifest

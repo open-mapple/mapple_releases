@@ -25,10 +25,10 @@ Nothing of Apple's is in this release. `mapple-assemble` reads iPadOS 18.7.10 fo
 1. Back up your files from Android, and from the recovery the boot, nvram, nvdata, nvcfg, persist, protect1 and protect2
    partitions (`adb exec-out dd if=/dev/block/by-name/<name> bs=4M > <name>.img`).
 2. Download this release's files into one folder (of the mapple-assemble programs only your system's), or
-   `gh release download spaced-1.0-ipados18.7 -D crystal`. In that folder run `mapple-assemble-windows-amd64.exe`,
+   `gh release download crystal-1.0-ipados18.7_spaced -D crystal`. In that folder run `mapple-assemble-windows-amd64.exe`,
    `./mapple-assemble-linux-amd64` (`-linux-arm64` on arm64) or `./mapple-assemble-macos`. It checks the release's signature
    and what it made, and leaves `root.img` and two zips in `out`.
-3. In the recovery, ADB Sideload: `adb sideload out/mapple-spaced-1.0-ipados18.7-split-PERSONAL.zip`. It checks the phone,
+3. In the recovery, ADB Sideload: `adb sideload out/mapple-crystal-1.0-ipados18.7_spaced-split-PERSONAL.zip`. It checks the phone,
    then makes iOS's partition; Android's data is erased here. It ends with "Next: ...".
 4. `adb reboot bootloader`, `fastboot flash xnusys out/root.img` (about 10 minutes), `fastboot reboot recovery`.
 5. Sideload the same zip again. It checks the root, copies the phone's own firmware, keeps Android's boot image and puts
@@ -53,7 +53,7 @@ From Sydney as the phone's only system there is no update: go back to Android fi
 
 ## Uninstall
 
-`adb sideload out/mapple-spaced-1.0-ipados18.7-uninstall.zip` gives the space back to Android and puts its boot image and
+`adb sideload out/mapple-crystal-1.0-ipados18.7_spaced-uninstall.zip` gives the space back to Android and puts its boot image and
 partition table back as they were. Both systems' data is erased.
 
 Keep `root.img` and the PERSONAL zip to yourself: they hold Apple's files. Licences and credits: NOTICE.
