@@ -14,7 +14,8 @@
 #	every project clean and at origin/main or its ipados-18.7-xnu11215 branch (--rehearsal: any commit, the tag marked
 #	as such). The iPad IPSW: ROOT_IPSW, else mka's copy in TOP/out/dl; the iPhone XS's is read by range from Apple, or
 #	from ROOT_IPSW_XS. The images the installer writes (root, ranges, payload) are made once here, as on a phone, for
-#	their hashes: about 16 GB in a temporary folder (TMPDIR). LICENCES names the licence list NOTICE is made from.
+#	their hashes, a root for each size of xnusys in turn: about 16 GB in a temporary folder (TMPDIR). LICENCES names
+#	the licence list NOTICE is made from.
 #	MAPPLE_INSTALL names the mapple_install checkout (at an annotated tag) the executor's script comes from, and
 #	MAPPLE_INSTALL_BIN the executor built from it, whose SHA-256 the tag's message names.
 #   ./release.sh sign KEY   MANIFEST.sig with the release key (ssh-keygen asks for its passphrase)
@@ -49,10 +50,11 @@ pack() {
 	mf=$top/build/mapple/root-manifest/spaced.txt
 	dv=$(sed -n 's/^device //p' "$dc")
 	[ "${tag%%-*}" = "$dv" ] || { echo "pack: TAG's device is not device.conf's ($dv)" >&2; exit 1; }
-	# one xnusys for every line, so an update writes the root in place: 22 GiB, and the root inside it
-	[ "$(conf split_size "$dc")" = 22 ] || { echo "pack: split_size must be 22 (the xnusys every line shares)" >&2; exit 1; }
-	[[ $(conf root_size "$dc") =~ ^([0-9]+)g$ ]] && [ "${BASH_REMATCH[1]}" -lt 22 ] ||
-		{ echo "pack: root_size must be under split_size, in g" >&2; exit 1; }
+	# a fresh install makes a 27 GiB xnusys; an update writes the root in place, so the 22 GiB one of earlier releases
+	# gets a root of its own (root_size_22). Both leave 2 GiB after the root, for the saved area, the logs and the record
+	[ "$(conf split_size "$dc")" = 27 ] || { echo "pack: split_size must be 27 (a fresh install's xnusys)" >&2; exit 1; }
+	[ "$(conf root_size "$dc")" = 25g ] && [ "$(conf root_size_22 "$dc")" = 20g ] ||
+		{ echo "pack: root_size must be 25g and root_size_22 20g: 2 GiB under their xnusys" >&2; exit 1; }
 	for f in "$out/split/mtkloader.bin" "$out/split/cmdline" "$out/split/xnup.bin" "$mf" \
 		"$top/build/mapple/tools/clockpatch/clock13m.tsv"; do
 		[ -f "$f" ] || { echo "pack: no $f: lunch mapple_spaced_split-user; mka" >&2; exit 1; }
@@ -225,7 +227,7 @@ EOF2
 		echo "boot split"
 		echo "split_cmdline $(cat "$out/split/cmdline")"
 		echo "split_size $(conf split_size "$dc")"
-		for f in adt payload_max root_size; do echo "$f $(conf $f "$dc")"; done
+		for f in adt payload_max root_size root_size_22; do echo "$f $(conf $f "$dc")"; done
 		echo "kver $k"
 		for r in $projects; do
 			echo "source $r $(git -C "$top/$r" rev-parse HEAD)"
@@ -293,28 +295,33 @@ EOF2
 }
 
 # The installer's images, made by the release's own assembler from these files and the IPSW (it is deterministic, so
-# a phone makes the same bytes) and pinned in MANIFEST, so a recovery plan can name only these. The assembler reads a
-# signed manifest: a throwaway key signs this one for the run, and the image lines are left out of the root's UUID.
+# a phone makes the same bytes) and pinned in MANIFEST, so a recovery plan can name only these: the root for a fresh
+# install's xnusys (root.simg, root.ranges) and the one for a 22 GiB xnusys (root-22.simg, root-22.ranges), with one
+# payload. The assembler reads a signed manifest: a throwaway key signs this one for the run, and the image lines are
+# left out of the root's UUID.
 images() {
-	local w s n f
+	local w s n f x
 	w=$(mktemp -d)
 	ssh-keygen -q -t ed25519 -N '' -C pack -f "$w/key"
 	ssh-keygen -q -Y sign -f "$w/key" -n mapple-release "$H/MANIFEST"
 	echo "open-mapple-release namespaces=\"mapple-release\" $(cut -d' ' -f1,2 "$w/key.pub")" > "$w/signers"
-	echo yes | "$A/mapple-assemble-macos" -release "$H" -allowed-signers "$w/signers" -ipsw "$1" \
-		${ROOT_IPSW_XS:+-ipsw-xs "$ROOT_IPSW_XS"} -medium -out "$w/medium" -work "$w/work" ||
-		{ rm -f "$H/MANIFEST.sig"; echo "pack: the assembler failed; its work is in $w" >&2; exit 1; }
+	for x in '' -22; do
+		echo yes | "$A/mapple-assemble-macos" -release "$H" -allowed-signers "$w/signers" -ipsw "$1" \
+			${ROOT_IPSW_XS:+-ipsw-xs "$ROOT_IPSW_XS"} -medium ${x:+-xnusys "${x#-}"} -out "$w/medium" -work "$w/work" ||
+			{ rm -f "$H/MANIFEST.sig"; echo "pack: the assembler failed; its work is in $w" >&2; exit 1; }
+		cmp -s "$w/medium/mtkloader.bin" "$A/mtkloader-split.bin" || { echo "pack: the medium's loader is not the release's" >&2; exit 1; }
+		s=$(cat "$w"/medium/root.simg.??? | shasum -a 256 | cut -d' ' -f1)
+		n=0
+		for f in "$w"/medium/root.simg.???; do n=$((n + $(stat -f %z "$f"))); done
+		{
+			echo "image root $s $n root$x.simg"
+			echo "image ranges $(sha "$w/medium/root.ranges") $(stat -f %z "$w/medium/root.ranges") root$x.ranges"
+			[ -n "$x" ] || echo "image payload $(sha "$w/medium/xnup.bin") $(stat -f %z "$w/medium/xnup.bin") xnup.bin"
+		} >> "$w/images"
+		rm -rf "${w:?}/medium"
+	done
 	rm -f "$H/MANIFEST.sig"
-	cmp -s "$w/medium/mtkloader.bin" "$A/mtkloader-split.bin" || { echo "pack: the medium's loader is not the release's" >&2; exit 1; }
-	s=$(cat "$w"/medium/root.simg.??? | shasum -a 256 | cut -d' ' -f1)
-	n=0
-	for f in "$w"/medium/root.simg.???; do n=$((n + $(stat -f %z "$f"))); done
-	{
-		echo "image root $s $n root.simg"
-		for f in root.ranges:ranges xnup.bin:payload; do
-			echo "image ${f#*:} $(sha "$w/medium/${f%:*}") $(stat -f %z "$w/medium/${f%:*}") ${f%:*}"
-		done
-	} >> "$H/MANIFEST"
+	cat "$w/images" >> "$H/MANIFEST"
 	rm -rf "${w:?}"
 }
 
@@ -326,7 +333,7 @@ sign() {
 	else echo "allowed_signers.new: the key's line; commit it as allowed_signers if this is the release key"; fi
 }
 
-usage() { sed -n '2,19p' "$0"; exit 2; }
+usage() { sed -n '2,20p' "$0"; exit 2; }
 case ${1:-} in
 pack) [ $# = 4 ] || { [ $# = 5 ] && [ "$5" = --rehearsal ]; } || usage; pack "$2" "$3" "$4" "${5:-}"; exit ;;
 sign) [ $# = 2 ] || usage; sign "$2"; exit ;;
