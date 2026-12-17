@@ -212,6 +212,7 @@ EOF2
 	lipo -create -output "$A/mapple-assemble-macos" "$d/mac-amd64" "$d/mac-arm64"
 	codesign -s - -f "$A/mapple-assemble-macos" 2>/dev/null
 	for f in mapple-assemble-windows-amd64.exe mapple-assemble-linux-amd64 mapple-assemble-linux-arm64; do mv "$d/$f" "$A/"; done
+	uninstall_zip "$A/mapple-$tag-uninstall.zip" "$top" "$A/mapple-install"
 	notice
 	nohome "$A"/*
 	{
@@ -237,7 +238,7 @@ EOF2
 		echo "source mapple_install $(git -C "$mi" rev-parse HEAD) $mt"
 		cat "$d/members"
 		for f in shim.Image mtkloader-split.bin mapple-install root-overlay.tar mapple-app.tar tools.tar adt.template \
-			xnu-split.template NOTICE update-binary-recover $bins; do
+			xnu-split.template NOTICE update-binary-recover "mapple-$tag-uninstall.zip" $bins; do
 			echo "file $(sha "$A/$f") $(stat -f %z "$A/$f") $f"
 		done
 	} > "$H/MANIFEST"
@@ -248,6 +249,47 @@ EOF2
 	cat "$H/MANIFEST"
 	echo "Next: ./release.sh sign <the release key>; commit MANIFEST, MANIFEST.sig and notes/$tag.md; tag $tag;"
 	echo "gh release create $tag assets/* MANIFEST MANIFEST.sig allowed_signers --notes-file notes/$tag.md"
+}
+
+# uninstall_zip OUT TOP MAPPLE_INSTALL: the uninstall zip for phones installed by Mapple Installer alone, the same bytes
+# as mapple-assemble's: its own zip writer and Go, and its members as assemble.go lists them
+uninstall_zip() {
+	local w r=0
+	grep -qF '{uninstall, []release.Member{inst, {Name: "uninstall", Mode: 0o644, Data: []byte("split-uninstall\n")}}},' \
+		"$2/mapple/assembler/cmd/mapple-assemble/assemble.go" ||
+		{ echo "pack: mapple-assemble makes another uninstall zip now: change uninstall_zip with it" >&2; exit 1; }
+	w=$(mktemp -d)
+	cat > "$w/main.go" <<'EOF2'
+package main
+
+import (
+	"log"
+	"os"
+
+	"github.com/open-mapple/mapple_assembler/internal/release"
+)
+
+func read(path string) []byte {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatal(err)
+	}
+	return b
+}
+
+func main() {
+	if err := release.Zip(os.Args[1], read(os.Args[2]), []release.Member{
+		{Name: "mapple-install", Mode: 0o755, Data: read(os.Args[3])},
+		{Name: "uninstall", Mode: 0o644, Data: []byte("split-uninstall\n")},
+	}); err != nil {
+		log.Fatal(err)
+	}
+}
+EOF2
+	(cd "$2/mapple/assembler" && echo "{\"Replace\": {\"$PWD/cmd/uninstall-zip/main.go\": \"$w/main.go\"}}" > "$w/overlay.json" &&
+		GOTOOLCHAIN=go1.27.4 go run -overlay "$w/overlay.json" ./cmd/uninstall-zip "$1" "$2/build/mapple/installer/update-binary" "$3") || r=1
+	rm -rf "${w:?}"
+	[ $r = 0 ] || { echo "pack: making the uninstall zip failed" >&2; exit 1; }
 }
 
 # no file of the release may carry this Mac's home path (tars are plain, so their files are read too)
