@@ -24,6 +24,17 @@ Nothing of Apple's is in this release. `mapple-assemble` reads iPadOS 18.7.10 fo
 
 1. Back up your files from Android, and from the recovery the boot, nvram, nvdata, nvcfg, persist, protect1 and protect2
    partitions (`adb exec-out dd if=/dev/block/by-name/<name> bs=4M > <name>.img`).
+   Save both copies of the partition table too. These commands only read the disk (the two files go through the recovery's memory):
+   ```
+   adb shell
+   d=$(readlink -f /dev/block/by-name/userdata | sed 's/[0-9]*$//')
+   dd if=$d of=/tmp/gpt-head.img bs=4096 count=8
+   dd if=$d of=/tmp/gpt-tail.img bs=4096 skip=$(($(cat /sys/class/block/${d##*/}/size) / 8 - 8))
+   exit
+   adb pull /tmp/gpt-head.img
+   adb pull /tmp/gpt-tail.img
+   ```
+   Each file is 32768 bytes. Keep them; the install guide says when they're needed.
 2. Download this release's files into one folder (of the mapple-assemble programs only your system's), or
    `gh release download crystal-1.0-ipados18.7_spaced -D crystal`. In that folder run `mapple-assemble-windows-amd64.exe`,
    `./mapple-assemble-linux-amd64` (`-linux-arm64` on arm64) or `./mapple-assemble-macos`. It checks the release's signature
