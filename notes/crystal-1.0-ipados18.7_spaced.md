@@ -53,7 +53,14 @@ From Sydney as the phone's only system there is no update: go back to Android fi
 
 ## Uninstall
 
-`adb sideload out/mapple-crystal-1.0-ipados18.7_spaced-uninstall.zip` gives the space back to Android and puts its boot image and
-partition table back as they were. Both systems' data is erased.
+`mapple-crystal-1.0-ipados18.7_spaced-uninstall.zip` gives the space back to Android and puts its boot image and partition
+table back as they were. It is on this page, and `mapple-assemble` makes the same zip in `out`. **It erases Android's data again.**
+
+1. Charge the phone, and don't interrupt the uninstall. Keep your ROM's boot image and your backup of the partition table at hand.
+2. From a computer, in the recovery's ADB Sideload: `adb sideload mapple-crystal-1.0-ipados18.7_spaced-uninstall.zip`.
+   Without one (if you installed with only the app), copy the zip to an SD card or USB drive and install it in TWRP.
+
+What iOS stored is not securely erased; the install guide on the website has the steps to erase it by hand.
+The uninstall has not been run on a real phone yet, only on copies of its storage.
 
 Keep `root.img` and the PERSONAL zip to yourself: they hold Apple's files. Licences and credits: NOTICE.
