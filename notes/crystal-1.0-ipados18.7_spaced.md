@@ -4,7 +4,8 @@ XNU with iPadOS 18.7.10 (22H374) user space on the realme 8i, beside Android: a 
 What works, the known issues and the calls for testers are on the website: https://open-mapple.pages.dev/releases/crystal-1.0/
 
 There are two ways to install: on the phone with Mapple Installer (the `mapple-installer` APK on this page, its SHA-256 in
-the `.apk.sha256` file beside it), or from a computer, as below. Both make the same install. **A fresh install erases Android's data, an update erases everything in iOS: back up first.**
+the `.apk.sha256` file beside it; its signing certificate's SHA-256 is
+`e0783c60422bdf569c3e673f77948f58c1a0a55213cbe9ecab460881610a217b`), or from a computer, as below. Both make the same install. **A fresh install erases Android's data, an update erases everything in iOS: back up first.**
 
 ## What you need
 
@@ -12,9 +13,13 @@ the `.apk.sha256` file beside it), or from a computer, as below. Both make the s
   more, and a recovery that runs zips (only TWRP 3.7.1 has been checked).
 - A computer with Windows, Linux or macOS, adb and fastboot, 2 GB of free memory and about 24 GB of free disk (16 GB
   with your own copy of the iPad's IPSW), on a disk that takes files over 4 GB (not FAT32).
-  `mapple-assemble` runs on macOS; the Windows one was tested for Sydney 1.0, not yet for this release; the one for Linux on
-  x86-64 is not tested.
-- Only the 64 GB phone has been tested. 27 GiB of it goes to iOS, about 21 GiB stays with Android.
+- On a 64 GB phone 27 GiB goes to iOS, about 21 GiB stays with Android.
+
+## Never tested
+
+- A phone with 128 GB.
+- A real phone call. Calls need a 2G or 3G network; VoLTE comes in 1.1.
+- `mapple-assemble` on Linux x86-64, and the Windows one for this release (it was tested for Sydney 1.0).
 
 Nothing of Apple's is in this release. `mapple-assemble` reads iPadOS 18.7.10 for the 10.2-inch iPad and parts of iOS
 18.7.10 for the iPhone XS from Apple's servers (running it is your consent), or from your own copies with `-ipsw` and
