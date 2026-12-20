@@ -1,40 +1,58 @@
-release spaced-1.0
-ipsw 6171035648 ece1194f7e233e9109c5790a8d23a4564a10a254e15ec5b09978a343265568fb
-ipsw_url https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-77006/1158E502-D76D-4226-AA06-ED5E30CD1111/iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw
-cmdline debug=0xc serial=3 keepsyms=1 -enable_kprintf_spam -noprogress rd=ufsroot0 wdt=-1 wdt_test=no_user_checkin mp_touch=0 mp_conlog=0 mp_fb_noconsole=1 mp_ufslun=2 mp_ufsroot=userdata mp_ufsrw=1 mp_rootrw=1 mp_bootrec_nowrite=1 unentitled_ios_sim_launch=1 ignition_level=1 launchd_unsecure_cache=1 cpus=8 mp_usblink=0 mp_cpufreq=2 mp_therm=1 mp_therm_hwreset=117 mp_therm_trip=75 mp_gauge=1 mp_gpu=2 mp_gpu_lkrails=1 mp_wifi_steps=5 mp_bt_steps=2 mp_wifi_emi=0xbf000000
-split_cmdline debug=0xc serial=3 keepsyms=1 -enable_kprintf_spam -noprogress rd=ufsroot0 wdt=-1 wdt_test=no_user_checkin mp_touch=0 mp_conlog=0 mp_fb_noconsole=1 mp_ufslun=2 mp_ufsroot=xnusys mp_ufsrw=1 mp_rootrw=1 mp_bootrec_nowrite=1 unentitled_ios_sim_launch=1 ignition_level=1 launchd_unsecure_cache=1 cpus=8 mp_usblink=3 mp_cpufreq=2 mp_therm=1 mp_therm_hwreset=117 mp_therm_trip=75 mp_gauge=1 mp_gpu=2 mp_gpu_lkrails=1 mp_wifi_steps=5 mp_bt_steps=2 mp_wifi_emi=0xbf000000
-split_size 22
-adt --spaced --ufs --audio --torch
+release crystal-1.0-ipados18.7_spaced
+device spaced
+name Crystal
+version 1.0
+line ipados-18.7-xnu11215
+os iPadOS 18.7.10 (22H374)
+ipsw 7891396130 c4996684f17db347040429b8e42fd81aaf5ed1293d98ac3a69af0a55b76f0a02
+ipsw_url https://updates.cdn-apple.com/2026WinterFCS/fullrestores/140-97955/A3F72236-89AD-47C5-8394-5E824079C175/iPad_10.2_18.7.10_22H374_Restore.ipsw
+ipsw_name iPadOS 18.7.10 (22H374) for the 10.2-inch iPad
+ipsw_xs_url https://updates.cdn-apple.com/2026WinterFCS/fullrestores/140-97977/CB8B320D-008B-4FC2-8256-56A1DB86C586/iPhone11,2,iPhone11,4,iPhone11,6_18.7.10_22H374_Restore.ipsw
+ipsw_xs_name iOS 18.7.10 (22H374) for the iPhone XS
+boot split
+split_cmdline debug=0xc serial=3 keepsyms=1 -enable_kprintf_spam -noprogress rd=ufsroot0 wdt=-1 wdt_test=no_user_checkin mp_touch=0 mp_conlog=0 mp_quietboot=1 mp_wifi=1 mp_wlan=1 mp_wifi_steps=5 mp_wlan_trace=20000 mp_exec_log=1 mp_haptics_ol=1 mp_audio_lr=1 mp_fb_noconsole=1 mp_ufslun=2 mp_ufsroot=xnusys mp_ufsrw=1 mp_rootrw=1 mp_bootrec_nowrite=1 unentitled_ios_sim_launch=1 ignition_level=1 launchd_unsecure_cache=1 cpus=8 mp_usblink=3 mp_fb_blcal=1 mp_cpufreq=2 mp_therm=1 mp_therm_hwreset=117 mp_therm_trip=70 mp_gpu=2 mp_gpu_lkrails=1 mp_dataprotect=1 mp_powersrc=1 mp_gauge=1 mp_audio_steps=5 mp_audio_rawclock=1 mp_vib_steps=2 mp_torch_steps=1 mp_keys=1 mp_bt_steps=2 mp_bluetool=1
+split_size 27
+adt --spaced --ufs --audio --torch --bluetooth --camera --baseband
 payload_max 0x3fe0000
-root_size 16g
-kver mapple-mt6781-gc0337482
-source build/mapple 7262951971120a95b95a3d1bbe4e19e6b0a47f6a
-source vendor/mapple 0b3065ed308ed6ecb51fc487f886428154c047ec
-source device/realme/spaced 16bd43c123781e40ac4e17fa55db24e41883b89d
-source mapple/loader 3f9da28db29605696dd3192c60f0617654979f18
-source mapple/splitboot e496a55a618218fa28209070ab38ee47bc3a62b7
-source mapple/userland 1f8348c29494eee534948bc10568070c7c3a6224
-source mapple/gpu/mali 85954b3d6fa540bc79107003fcc5f6f1e4573137
-source kernel/mediatek/common c033748294968d155f7cd5ac7b152d4368149497
-source kernel/mediatek/mt6781 801d7681b0d157e2f5751452edc8e76ae2e866ee
-source mapple/manager fb444468fa7eee2a4ccdaa9f323674a831d0d15e
-source mapple/assembler 0c54d916968cc94b57b415651e78e1a8afc71c21
-ipsw_member os 80f426d5b8fca8552f95be427434f1911dbb4c2c6d28aad94f2426ddd0c92483 4730814044 087-86698-044.dmg
-ipsw_member systemos 9cd738f3b0169055549df84ad6d8d13e50a2da39af618ce0522ca4e06df86849 2743074816 087-86593-047.dmg
-ipsw_member appos 391f2df322c3172b021b2874f6da5c3e78b70b3df8f502e1a4af2b1d715c4608 10485760 087-86715-047.dmg
-ipsw_member devicetree 480e8b0888949b4128b7aa2cd254497581c69e1bafa596a760b2fa955a8a6368 33719 Firmware/all_flash/DeviceTree.d22ap.im4p
-file f6a2808131732803b8066cb4f8074928c131b826bdf87ced83639dfb274e5eba 13114104 kernel
-file 27ae66f7998b40f4fbe901739bd5a094e72d53dfe69163e283b01803d593f6fb 139264 shim.Image
-file 8d2257962411564332a20c2c3b84b202219312d2ac122610e3ef5d0abd841535 48008 mtkloader.bin
-file 6b52a9dc76d67af8a20230fffb3d3b3792beff01f77444dab98afe9c794a066e 51352 mtkloader-split.bin
-file 34ba7b74d93bce0228832dacc1816fd223bab9845fac149913110d46bc1be5cc 160768 mapple-install
-file 734980351f5170fccf52fe17530ced18aed76875fc69190eaa805aaf8a3b4013 19160576 root-overlay.tar
-file 2587aab3819bbfae00c7c54326391efbe238b004e7f92ea6de54043f6cf4a854 4007424 mapple-app.tar
-file d86fdd01733e704a96c4f7a31eec4d4038a5dd53fbbd3a012251a753eaa480b2 107008 tools.tar
-file 799b9b6b0f9d7692b413c806c14e0949576bae24629da0ca2e9c85f1d96061b3 14744 adt.template
-file 7fba7a1800f056517e23c83a21bb111996a75111279319cbdc2d1724473f2a14 12556432 xnu.template
-file 78f190ba87b048250576c06bf50f6d492802c18e4ec9e11888a693cb55e9a639 12556432 xnu-split.template
-file f6781e7ccd764a685317a37df55866a2401a807a48c3689df92d2f39d602cea7 7348736 mapple-assemble-windows-amd64.exe
-file 329e8b970617d638a31541a47d5b752ea202131745683e03c152239b8e0bb0ee 7143548 mapple-assemble-linux-amd64
-file 43125d4456b98324e32fe230204d98278541bf9bf20d0342e6b14ac14aa2d1ad 6619260 mapple-assemble-linux-arm64
-file e209305d36771d9cecbe1ff2ee5e24c90d3534f6a8461f86d471349bce37526b 14181520 mapple-assemble-macos
+root_size 25g
+root_size_22 20g
+kver mapple-mt6781-g367d3a68
+source build/mapple a56872d5781f9dba65e259fd1ebdfaceabeea20c
+source vendor/mapple 1a88f03a3ca9a4244a87261b6820de639b892f7c
+source device/realme/spaced 13d6e9cce3836b0ea34c28eee38c64d92fd2902d
+source mapple/loader 6aafe4179883e87d487175086f3541d36d32e8d0
+source mapple/userland 7e0b77f2e795e17dee28e6e7674d7e94713e15da
+source mapple/gpu/mali 107d418a6714757830b90aff29d0faa9687189d4
+source kernel/mapple c310c17497193731b85af78f85cf95a0b238c2d8
+source kernel/mediatek/common 367d3a68cf23ab34e1b39a970d6e5d087dcebb6b
+source kernel/mediatek/mt6781 f37a29a7beb72c7b4e7a5299ba4410f891e52c14
+source mapple/manager f654815d5f919c0718588c859a41173a67ab0279
+source mapple/telephony 37b572e682f929c7fd5ea1c56ba22966d5670a02
+source hardware/mediatek/telephony 3bddc88f0597c8eeb76386380ad4ed6e42dea062
+source mapple/assembler 9cb605e29079c2d2d296fcee20e4895044543b5a
+source mapple_install 868ccd27f4d38f248df6bc00b8f1acb63f47df84 mapple-install-6
+ipsw_member os 4b2afcc0e67716cda9f02a723acde1c38e786fa35176c5d6b2bbfed4747e5dd0 5905580032 094-32804-038.dmg.aea
+ipsw_member systemos d382ad2c80a305e81469f3c6005ccda2bf72bf298cd3050ac340e6ca77c67455 1610612736 094-33089-038.dmg.aea
+ipsw_member appos 41172b47944cfa57a7d0545a719799ae6c1a7a87ec2583f2f9e49fad4ea03c78 16777216 094-32850-038.dmg
+ipsw_member devicetree 543d06b017d76c8129a76fc58e0b7f76f15108162e217ae994f5e5625fc698f9 36350 Firmware/all_flash/DeviceTree.d321ap.im4p
+ipsw_member xs-os - 6710886400 094-32673-038.dmg.aea
+file aba4bf435ce0c11b7af1af9363f2074bccc9086290e4258af359edae7241ec2d 139264 shim.Image
+file 8fa63d871253017ecba6a4db838bce1099e4ef19d5dfc6d6f2b1d690b2fedb67 65088 mtkloader-split.bin
+file 0aa2582bb090bc37ff8704f8a26df9505c2be82c4168256f11adbe8485ca30d9 222032 mapple-install
+file 24c1970cc4ada04ffaf36370cbbfc74e2047675939be8e0608209e03ac42745e 22803968 root-overlay.tar
+file 45736d8aebd6bc53fe0b4631203ef478509cfe364b1c1a12cb295ed70ebada56 6768640 mapple-app.tar
+file 40e620028ae17a3841130c07cb59910b564c6cc9e1c2bd67a196add9026b6b9e 119808 tools.tar
+file b8085b91bf777ff1871f1174245846543325b95fde61d28ff681c6bb95ca89ab 17440 adt.template
+file dd448d9a715f76a1792e759d2bc90c72e1d9d0bc0a190bdcb17878c75166395f 14616000 xnu-split.template
+file eeeff65cde3a87d119bd21d1453858b9cf659e416719927c0ce2aa4042904b83 185707 NOTICE
+file b4766ec0d4409c6332d213bdcaa08328ae114bdf43e1989964bfabc378a05534 16865 update-binary-recover
+file 27dfacea6f676c706dd3fc52452cd9bb4211097be1b9fc54ff5e79f06014fb8d 141230 mapple-crystal-1.0-ipados18.7_spaced-uninstall.zip
+file d78879ba41d4f3b743c2994c9d25b3d4d76d7cc4b000bb0bbf5396b3808a7a46 8847360 mapple-assemble-windows-amd64.exe
+file ffb66f452764df65c8fb9e2fc35b7a14154fb82cdb3b688e430208d872279328 8622204 mapple-assemble-linux-amd64
+file f25273ab37859ac5b5969490e12220e4c7aadbab9429f9a34e330699b8e8896c 7929980 mapple-assemble-linux-arm64
+file 6c98a41602a94b5e71407b46f858a53e49106367f5995efe0c7b3a3bfedc600e 17060384 mapple-assemble-macos
+image root 859e28c8ddeb137d98f533f47d174e82523ca0e8e974d387b1f8fff73ce2dab2 15969193172 root.simg
+image ranges 1b40c5a58f7f071c158564429db98492fda885b5afcce89158ed8d8312d1da16 155 root.ranges
+image payload 9077a803a47b389af8d326a73f27fe32c959a3c577407ef823571d5dc3da7329 14758040 xnup.bin
+image root c7998d1f5e0e8c44a7030d74eb5dbeb528b79b9c56a63a34a15e83bd4ca8d332 15969029332 root-22.simg
+image ranges 5f3faf67c9a7b44044c95d0930cd9dec6e68b8b5586055781d51d5e3f422cfda 155 root-22.ranges
